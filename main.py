@@ -60,67 +60,36 @@ def 정제(행들, 설정):
 
     return 남김, 수입, 버림
 
+def 묶기(남김):
+    """분류별로 합계, 건수, 최댓값을 한 번에 구한다."""
+    결과 = {}
 
-def 분석하고_출력하기(남김, 수입, 설정):
-    """분류별 합계 · 건수 · 최댓값과 전체 평균을 화면에 찍는다."""
-    단위 = 설정["단위"]
-
-    print()
-    print("[분류별 합계]")
-    합계 = {}
     for 날짜, 분류, 값 in 남김:
-        if 분류 not in 합계:
-            합계[분류] = 0
-        합계[분류] = 합계[분류] + 값
-    for 분류 in sorted(합계, key=lambda k: -합계[k]):
-        print("  %-12s %10s %s" % (분류, format(합계[분류], ","), 단위))
+        if 분류 not in 결과:
+            결과[분류] = [0, 0, 값]
 
-    print()
-    print("[분류별 수입 합계]")
-    for 분류 in sorted(수입, key=lambda k: -수입[k]):
-        print("  %-12s %10s %s" % (분류, format(수입[분류], ","), 단위))
+        결과[분류][0] += 값
+        결과[분류][1] += 1
 
-    print()
-    print("[분류별 순 지출 합계]")
-    for 분류 in sorted(set(합계) | set(수입), key=lambda k: -(합계.get(k, 0) - 수입.get(k, 0))):
-        순지출 = 합계.get(분류, 0) - 수입.get(분류, 0)
-        print("  %-12s %10s %s" % (분류, format(순지출, ","), 단위))
+        if 값 > 결과[분류][2]:
+            결과[분류][2] = 값
 
-    지출합 = sum(합계.values())
-    수입합 = sum(수입.values())
-    print()
-    print("전체 수입 합계: %s %s" % (format(수입합, ","), 단위))
-    print("전체 순 지출 합계: %s %s" % (format(지출합 - 수입합, ","), 단위))
+    return 결과
 
+def 표_찍기(제목, 표, 단위=""):
+    """분류별 숫자 하나를 큰값부터 줄 세워 찍는다."""
     print()
-    print("[분류별 건수]")
-    건수 = {}
-    for 날짜, 분류, 값 in 남김:
-        if 분류 not in 건수:
-            건수[분류] = 0
-        건수[분류] = 건수[분류] + 1
-    for 분류 in sorted(건수, key=lambda k: -건수[k]):
-        print("  %-12s %10s 건" % (분류, format(건수[분류], ",")))
+    print("[%s]" % 제목)
 
-    print()
-    print("[분류별 최댓값]")
-    최대 = {}
-    for 날짜, 분류, 값 in 남김:
-        if 분류 not in 최대:
-            최대[분류] = 값
-        if 값 > 최대[분류]:
-            최대[분류] = 값
-    for 분류 in sorted(최대, key=lambda k: -최대[k]):
-        print("  %-12s %10s %s" % (분류, format(최대[분류], ","), 단위))
+    for 분류 in sorted(표, key=lambda k: -표[k]):
+        print("  %-12s %10s %s" % (분류, format(표[분류], ","), 단위))
 
-    print()
-    if len(남김) > 0:
-        전체합 = 0
-        for 날짜, 분류, 값 in 남김:
-            전체합 = 전체합 + 값
-        print("전체 평균: %.1f %s" % (전체합 / len(남김), 단위))
-    else:
-        print("전체 평균: 분석할 행이 없습니다")
+def 분석하고_출력하기(남김, 설정):
+    묶음 = 묶기(남김)
+
+    표_찍기("분류별합계", {k: v[0] for k, v in 묶음.items()}, 설정["단위"])
+    표_찍기("분류별건수", {k: v[1] for k, v in 묶음.items()}, "건")
+    표_찍기("분류별최댓값", {k: v[2] for k, v in 묶음.items()}, 설정["단위"])
 
 
 def main():
