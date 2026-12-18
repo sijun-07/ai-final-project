@@ -9,6 +9,7 @@
     13주차의 첫 번째 일입니다. 고치기 전에 「명세」부터 복원하세요.
 """
 import csv
+import sys
 
 import config
 
@@ -91,6 +92,41 @@ def 분석하고_출력하기(남김, 설정):
     표_찍기("분류별건수", {k: v[1] for k, v in 묶음.items()}, "건")
     표_찍기("분류별최댓값", {k: v[2] for k, v in 묶음.items()}, 설정["단위"])
 
+    return 묶음
+
+
+def 결과를_CSV로_저장하기(경로, 남김, 수입, 버림, 설정):
+    """분류별 합계, 건수, 최댓값과 수입 정보를 CSV로 저장한다."""
+    묶음 = 묶기(남김)
+    분류들 = sorted(set(묶음) | set(수입))
+
+    with open(경로, "w", encoding="utf-8-sig", newline="") as f:
+        필드명 = ["분류", "합계", "건수", "최댓값", "수입", "단위"]
+        writer = csv.DictWriter(f, fieldnames=필드명)
+        writer.writeheader()
+
+        for 분류 in 분류들:
+            값 = 묶음.get(분류)
+            writer.writerow({
+                "분류": 분류,
+                "합계": 값[0] if 값 else 0,
+                "건수": 값[1] if 값 else 0,
+                "최댓값": 값[2] if 값 else 0,
+                "수입": 수입.get(분류, 0),
+                "단위": 설정["단위"],
+            })
+
+        writer.writerow({
+            "분류": "버린 행 수",
+            "합계": sum(버림.values()),
+            "건수": "",
+            "최댓값": "",
+            "수입": "",
+            "단위": "건",
+        })
+
+    print("결과를 저장했습니다: %s" % 경로)
+
 
 def main():
     설정 = config.설정()
@@ -105,7 +141,10 @@ def main():
         sum(버림.values()),
         " · ".join("%s %d" % (k, v) for k, v in 버림.items())))
 
-    분석하고_출력하기(남김, 수입, 설정)
+    분석하고_출력하기(남김, 설정)
+
+    출력_경로 = sys.argv[1] if len(sys.argv) > 1 else "결과.csv"
+    결과를_CSV로_저장하기(출력_경로, 남김, 수입, 버림, 설정)
 
 
 if __name__ == "__main__":
